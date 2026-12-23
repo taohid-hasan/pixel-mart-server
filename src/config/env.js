@@ -17,4 +17,7 @@ export const env = {
   dbName: process.env.DB_NAME?.trim() || undefined,
   clientUrl: process.env.CLIENT_URL?.trim() || 'http://localhost:3000',
   allowedOrigins: parseOrigins(process.env.CLIENT_URL),
+  betterAuthSecret: process.env.BETTER_AUTH_SECRET?.trim() || undefined,
+  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
 };

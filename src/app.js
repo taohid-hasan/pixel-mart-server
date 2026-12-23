@@ -1,4 +1,6 @@
 import express from 'express';
+import { toNodeHandler } from 'better-auth/node';
+import { getAuth } from './config/auth.js';
 import { corsMiddleware } from './config/cors.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
@@ -11,6 +13,17 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(corsMiddleware);
+
+// Mount Better Auth before express.json() so it reads the raw request body stream.
+app.all('/api/auth/*splat', async (req, res, next) => {
+  try {
+    const auth = await getAuth();
+    return await toNodeHandler(auth)(req, res);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
