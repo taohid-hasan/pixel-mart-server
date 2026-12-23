@@ -23,4 +23,11 @@ export const env = {
   adminName: process.env.ADMIN_NAME?.trim() || 'PixelMart Admin',
   adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase() || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || '',
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY?.trim() || '',
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET?.trim() || '',
+  maxProductFileSizeBytes:
+    (Number(process.env.MAX_PRODUCT_FILE_SIZE_MB) || 100) * 1024 * 1024,
+  maxImageFileSizeBytes:
+    (Number(process.env.MAX_IMAGE_FILE_SIZE_MB) || 5) * 1024 * 1024,
 };
