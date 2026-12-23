@@ -6,6 +6,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import healthRoutes from './modules/health/health.route.js';
 import profileRoutes from './modules/profile/profile.route.js';
+import sellerApplicationRoutes from './modules/seller-applications/sellerApplication.route.js';
 import { sendResponse } from './utils/sendResponse.js';
 
 const app = express();
@@ -40,6 +41,7 @@ app.get('/', (_req, res) => {
 app.use('/api/health', healthRoutes);
 app.use('/health', healthRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/seller-applications', sellerApplicationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
