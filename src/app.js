@@ -1,0 +1,33 @@
+import express from 'express';
+import { corsMiddleware } from './config/cors.js';
+import { errorHandler } from './middlewares/errorHandler.js';
+import { notFoundHandler } from './middlewares/notFound.js';
+import healthRoutes from './modules/health/health.route.js';
+import { sendResponse } from './utils/sendResponse.js';
+
+const app = express();
+
+// Trust Vercel / reverse proxy headers for client IP and protocol detection.
+app.set('trust proxy', 1);
+
+app.use(corsMiddleware);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/', (_req, res) => {
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'PixelMart API is running',
+    data: { health: '/api/health' },
+  });
+});
+
+app.use('/api/health', healthRoutes);
+app.use('/health', healthRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export { app };
+export default app;

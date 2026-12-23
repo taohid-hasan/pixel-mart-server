@@ -1,35 +1,26 @@
-import express from "express";  
-import cors from "cors";
-import { MongoClient } from 'mongodb';
-import 'dotenv/config';
+import app from './src/app.js';
+import { connectDB } from './src/config/db.js';
+import { env } from './src/config/env.js';
 
-const PORT = 5000;
-
-const app = express();
-// app.use(cors());
-app.use(express.json());
-
-
-const client = new MongoClient(process.env.MONGO_URI);
-
-export async function connectToMongoDB() {
+async function startServer() {
   try {
-    await client.connect();
-    console.log('You successfully connected to MongoDB!');
-    return client;
-  } catch (err) {
-    console.dir(err);
+    if (env.mongoUri) {
+      await connectDB();
+      console.log('Connected to MongoDB');
+    } else {
+      console.warn('MONGO_URI is not set; starting server without database connection');
+    }
+  } catch (error) {
+    console.error('Failed to connect to MongoDB:', error.message);
   }
+
+  app.listen(env.port, () => {
+    console.log(`PixelMart server listening on port ${env.port} (${env.nodeEnv})`);
+  });
 }
 
-connectToMongoDB();
-
-app.get("/", (req, res) => {
-  res.send("Hello from pixel mart server!");
-});
-
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  startServer();
+}
 
 export default app;
