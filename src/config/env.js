@@ -20,4 +20,7 @@ export const env = {
   betterAuthSecret: process.env.BETTER_AUTH_SECRET?.trim() || undefined,
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
+  adminName: process.env.ADMIN_NAME?.trim() || 'PixelMart Admin',
+  adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase() || '',
+  adminPassword: process.env.ADMIN_PASSWORD || '',
 };

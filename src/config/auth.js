@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { ObjectId } from 'mongodb';
 import { connectDB, getClient } from './db.js';
 import { env } from './env.js';
 
@@ -9,6 +10,13 @@ const PASSWORD_PATHS = new Set([
   '/change-password',
   '/reset-password',
   '/set-password',
+]);
+
+const BLOCKED_CHECK_PATHS = new Set([
+  '/update-user',
+  '/change-password',
+  '/set-password',
+  '/delete-user',
 ]);
 
 let authInstance = null;
@@ -86,6 +94,16 @@ export function createAuth(db, client = null, adapterOptions = {}) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (BLOCKED_CHECK_PATHS.has(ctx.path)) {
+          const session = await getSessionFromCtx(ctx);
+          if (session?.user?.status === 'blocked') {
+            throw APIError.from('FORBIDDEN', {
+              message: 'Your account has been blocked',
+              code: 'ACCOUNT_BLOCKED',
+            });
+          }
+        }
+
         if (!PASSWORD_PATHS.has(ctx.path)) {
           return;
         }
@@ -108,6 +126,25 @@ export function createAuth(db, client = null, adapterOptions = {}) {
               status: 'active',
             },
           }),
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            const userIdFilter = ObjectId.isValid(session.userId)
+              ? { _id: new ObjectId(session.userId) }
+              : { _id: session.userId };
+            const user = await db.collection('user').findOne(userIdFilter, {
+              projection: { status: 1 },
+            });
+
+            if (user?.status === 'blocked') {
+              throw APIError.from('FORBIDDEN', {
+                message: 'Your account has been blocked',
+                code: 'ACCOUNT_BLOCKED',
+              });
+            }
+          },
         },
       },
     },
