@@ -11,7 +11,9 @@ import orderRoutes from './modules/orders/order.route.js';
 import publicProductRoutes from './modules/products/product.route.js';
 import sellerProductRoutes from './modules/products/sellerProduct.route.js';
 import profileRoutes from './modules/profile/profile.route.js';
+import adminReviewRoutes from './modules/reviews/adminReview.route.js';
 import reviewRoutes from './modules/reviews/review.route.js';
+import sellerReviewRoutes from './modules/reviews/sellerReview.route.js';
 import sellerApplicationRoutes from './modules/seller-applications/sellerApplication.route.js';
 import sellerRoutes from './modules/sellers/seller.route.js';
 import { sendResponse } from './utils/sendResponse.js';
@@ -55,6 +57,8 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/seller/products', sellerProductRoutes);
+app.use('/api/seller/reviews', sellerReviewRoutes);
+app.use('/api/admin/reviews', adminReviewRoutes);
 app.use('/api/seller-applications', sellerApplicationRoutes);
 
 app.use(notFoundHandler);
