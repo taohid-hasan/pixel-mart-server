@@ -11,6 +11,7 @@ export async function ensureIndexes(database = null) {
   const categories = db.collection('categories');
   const applications = db.collection('seller_applications');
   const reviews = db.collection('reviews');
+  const orders = db.collection('orders');
 
   await Promise.all([
     products.createIndex({ status: 1, createdAt: -1 }),
@@ -33,5 +34,8 @@ export async function ensureIndexes(database = null) {
     reviews.createIndex({ productId: 1, createdAt: -1 }),
     reviews.createIndex({ createdAt: -1 }),
     reviews.createIndex({ productId: 1, buyerId: 1 }),
+
+    orders.createIndex({ buyerId: 1, createdAt: -1 }),
+    orders.createIndex({ buyerId: 1, status: 1, 'items.productId': 1 }),
   ]);
 }
