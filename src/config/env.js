@@ -30,4 +30,9 @@ export const env = {
     (Number(process.env.MAX_PRODUCT_FILE_SIZE_MB) || 100) * 1024 * 1024,
   maxImageFileSizeBytes:
     (Number(process.env.MAX_IMAGE_FILE_SIZE_MB) || 5) * 1024 * 1024,
+  serverUrl: process.env.SERVER_URL?.trim().replace(/\/+$/, '') || '',
+  sslcStoreId: process.env.SSLC_STORE_ID?.trim() || '',
+  sslcStorePassword: process.env.SSLC_STORE_PASSWORD?.trim() || '',
+  sslcIsLive: process.env.SSLC_IS_LIVE === 'true',
+  sslcCurrency: process.env.SSLC_CURRENCY?.trim().toUpperCase() || 'BDT',
 };

@@ -21,4 +21,14 @@ const corsOptions = {
   allowedHeaders: ['Content-Type', 'Authorization'],
 };
 
-export const corsMiddleware = cors(corsOptions);
+const strictCors = cors(corsOptions);
+
+/**
+ * Enforce CLIENT_URL CORS across API routes while allowing gateway form-POST callbacks.
+ */
+export function corsMiddleware(req, res, next) {
+  if (req.path.startsWith('/api/orders/payment/')) {
+    return next();
+  }
+  return strictCors(req, res, next);
+}

@@ -37,5 +37,7 @@ export async function ensureIndexes(database = null) {
 
     orders.createIndex({ buyerId: 1, createdAt: -1 }),
     orders.createIndex({ buyerId: 1, status: 1, 'items.productId': 1 }),
+    orders.createIndex({ transactionId: 1 }, { unique: true }),
+    orders.createIndex({ 'items.sellerId': 1, status: 1 }),
   ]);
 }
