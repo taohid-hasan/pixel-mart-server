@@ -1,0 +1,37 @@
+import { connectDB } from './db.js';
+
+/**
+ * Create idempotent MongoDB indexes for products, categories, seller applications, and reviews.
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function ensureIndexes(database = null) {
+  const db = database || (await connectDB());
+
+  const products = db.collection('products');
+  const categories = db.collection('categories');
+  const applications = db.collection('seller_applications');
+  const reviews = db.collection('reviews');
+
+  await Promise.all([
+    products.createIndex({ status: 1, createdAt: -1 }),
+    products.createIndex({ status: 1, salesCount: -1, rating: -1 }),
+    products.createIndex({ status: 1, price: 1 }),
+    products.createIndex({ status: 1, categoryId: 1, createdAt: -1 }),
+    products.createIndex({ status: 1, 'category.slug': 1, createdAt: -1 }),
+    products.createIndex({ status: 1, fileType: 1 }),
+    products.createIndex({ status: 1, rating: -1 }),
+    products.createIndex({ status: 1, isFeatured: -1, rating: -1, salesCount: -1 }),
+    products.createIndex({ sellerId: 1, status: 1, createdAt: -1 }),
+    products.createIndex({ tags: 1 }),
+
+    categories.createIndex({ slug: 1 }, { unique: true }),
+    categories.createIndex({ active: 1, sortOrder: 1 }),
+
+    applications.createIndex({ userId: 1, status: 1 }),
+    applications.createIndex({ status: 1, createdAt: -1 }),
+
+    reviews.createIndex({ productId: 1, createdAt: -1 }),
+    reviews.createIndex({ createdAt: -1 }),
+    reviews.createIndex({ productId: 1, buyerId: 1 }),
+  ]);
+}

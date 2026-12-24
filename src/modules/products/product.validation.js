@@ -63,6 +63,22 @@ export const ALLOWED_IMAGE_TYPES = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif'
 const VALID_SELLER_STATUSES = new Set(['pending', 'approved', 'rejected', 'archived']);
 const VALID_UPLOAD_PURPOSES = new Set(['productFile', 'thumbnail', 'previewImage']);
 
+const SORT_ALIASES = {
+  price_asc: 'price_asc',
+  'price-asc': 'price_asc',
+  priceasc: 'price_asc',
+  price_desc: 'price_desc',
+  'price-desc': 'price_desc',
+  pricedesc: 'price_desc',
+  newest: 'newest',
+  recent: 'newest',
+  latest: 'newest',
+  best_selling: 'best_selling',
+  'best-selling': 'best_selling',
+  bestselling: 'best_selling',
+  popular: 'best_selling',
+};
+
 const DISALLOWED_SELLER_FIELDS = new Set([
   'status',
   'sellerId',
@@ -404,4 +420,101 @@ export function validateProductId(id) {
     throw new AppError(400, 'Invalid product ID');
   }
   return new ObjectId(id);
+}
+
+/**
+ * Validate public catalog query parameters (search, filters, sort, pagination).
+ * @param {Record<string, unknown>} query
+ */
+export function validatePublicProductQuery(query = {}) {
+  const rawSearch = query.search ?? query.q;
+  const search = typeof rawSearch === 'string' ? rawSearch.trim().slice(0, 100) : '';
+
+  const category =
+    typeof query.category === 'string' && query.category.trim()
+      ? query.category.trim()
+      : undefined;
+
+  let minPrice;
+  if (query.minPrice !== undefined && query.minPrice !== '') {
+    minPrice = Number(query.minPrice);
+    if (!Number.isFinite(minPrice) || minPrice < 0) {
+      throw new AppError(400, 'minPrice must be a non-negative number');
+    }
+  }
+
+  let maxPrice;
+  if (query.maxPrice !== undefined && query.maxPrice !== '') {
+    maxPrice = Number(query.maxPrice);
+    if (!Number.isFinite(maxPrice) || maxPrice < 0) {
+      throw new AppError(400, 'maxPrice must be a non-negative number');
+    }
+  }
+
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new AppError(400, 'minPrice cannot be greater than maxPrice');
+  }
+
+  const rawRating = query.rating ?? query.minRating;
+  let rating;
+  if (rawRating !== undefined && rawRating !== '') {
+    rating = Number(rawRating);
+    if (!Number.isFinite(rating) || rating < 0 || rating > 5) {
+      throw new AppError(400, 'rating must be a number between 0 and 5');
+    }
+  }
+
+  const rawFileType = typeof query.fileType === 'string' ? query.fileType.trim() : '';
+  const fileTypes = rawFileType
+    ? rawFileType
+        .split(',')
+        .map((ft) => ft.trim().toLowerCase().replace(/^\./, ''))
+        .filter(Boolean)
+    : [];
+
+  let sort = 'newest';
+  if (query.sort !== undefined && query.sort !== '') {
+    const sortKey = String(query.sort).trim().toLowerCase();
+    if (!SORT_ALIASES[sortKey]) {
+      throw new AppError(
+        400,
+        'Invalid sort option. Allowed: price_asc, price_desc, newest, best_selling'
+      );
+    }
+    sort = SORT_ALIASES[sortKey];
+  }
+
+  const rawPage = Number(query.page ?? 1);
+  const rawLimit = Number(query.limit ?? 12);
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
+
+  return {
+    search,
+    category,
+    minPrice,
+    maxPrice,
+    rating,
+    fileTypes,
+    sort,
+    page,
+    limit,
+  };
+}
+
+/**
+ * Validate positive limit query parameter with an upper cap.
+ * @param {Record<string, unknown>} query
+ * @param {number} [defaultLimit=6]
+ * @param {number} [maxLimit=24]
+ */
+export function validateSectionLimit(query = {}, defaultLimit = 6, maxLimit = 24) {
+  if (query.limit === undefined || query.limit === '') {
+    return defaultLimit;
+  }
+  const parsed = Number(query.limit);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new AppError(400, 'limit must be a positive integer');
+  }
+  return Math.min(parsed, maxLimit);
 }

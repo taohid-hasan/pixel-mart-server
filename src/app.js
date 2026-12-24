@@ -6,9 +6,12 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import categoryRoutes from './modules/categories/category.route.js';
 import healthRoutes from './modules/health/health.route.js';
+import publicProductRoutes from './modules/products/product.route.js';
 import sellerProductRoutes from './modules/products/sellerProduct.route.js';
 import profileRoutes from './modules/profile/profile.route.js';
+import reviewRoutes from './modules/reviews/review.route.js';
 import sellerApplicationRoutes from './modules/seller-applications/sellerApplication.route.js';
+import sellerRoutes from './modules/sellers/seller.route.js';
 import { sendResponse } from './utils/sendResponse.js';
 
 const app = express();
@@ -43,6 +46,9 @@ app.get('/', (_req, res) => {
 app.use('/api/health', healthRoutes);
 app.use('/health', healthRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/products', publicProductRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/sellers', sellerRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/seller/products', sellerProductRoutes);
 app.use('/api/seller-applications', sellerApplicationRoutes);

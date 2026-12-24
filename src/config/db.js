@@ -1,10 +1,12 @@
 import { MongoClient, ServerApiVersion } from 'mongodb';
 import { env } from './env.js';
+import { ensureIndexes } from './indexes.js';
 import { AppError } from '../utils/AppError.js';
 
 let client = null;
 let db = null;
 let connectionPromise = null;
+let indexesEnsured = false;
 
 /**
  * Connect to MongoDB and reuse the cached client/database across serverless invocations.
@@ -32,9 +34,16 @@ export async function connectDB() {
 
     connectionPromise = mongoClient
       .connect()
-      .then((connectedClient) => {
+      .then(async (connectedClient) => {
         client = connectedClient;
         db = connectedClient.db(env.dbName);
+        if (!indexesEnsured) {
+          indexesEnsured = true;
+          await ensureIndexes(db).catch((err) => {
+            indexesEnsured = false;
+            console.warn('Failed to ensure MongoDB indexes:', err.message);
+          });
+        }
         return db;
       })
       .catch((error) => {
@@ -88,4 +97,5 @@ export async function closeDB() {
   client = null;
   db = null;
   connectionPromise = null;
+  indexesEnsured = false;
 }

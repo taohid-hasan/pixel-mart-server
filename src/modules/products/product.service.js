@@ -52,9 +52,11 @@ export function formatPublicProduct(doc) {
     fileType: doc.fileType,
     fileSize: doc.fileSize,
     status: doc.status,
+    isFeatured: Boolean(doc.isFeatured),
     salesCount: doc.salesCount ?? 0,
     rating: doc.rating ?? 0,
     reviewCount: doc.reviewCount ?? 0,
+    ...(doc.creator ? { creator: doc.creator } : {}),
     createdAt: doc.createdAt ?? null,
     updatedAt: doc.updatedAt ?? null,
   };
@@ -259,6 +261,263 @@ export async function updateSellerProduct(
     );
 
   return formatSellerProduct(updated);
+}
+
+/**
+ * Enrich product documents with safe public creator metadata (`id`, `name`, `image`, `storeName`).
+ * @param {Array<Record<string, any>>} docs
+ * @param {import('mongodb').Db} db
+ */
+export async function enrichProductsWithCreator(docs, db) {
+  if (!docs.length) {
+    return [];
+  }
+
+  const sellerIds = [];
+  const seen = new Set();
+  for (const doc of docs) {
+    const key = String(doc.sellerId);
+    if (!seen.has(key)) {
+      seen.add(key);
+      sellerIds.push(toObjectIdOrValue(doc.sellerId));
+    }
+  }
+
+  const [users, applications] = await Promise.all([
+    db
+      .collection('user')
+      .find({ _id: { $in: sellerIds } })
+      .toArray(),
+    db
+      .collection('seller_applications')
+      .find({ userId: { $in: sellerIds }, status: 'approved' })
+      .toArray(),
+  ]);
+
+  const userMap = new Map(users.map((u) => [String(u._id), u]));
+  const storeMap = new Map(applications.map((a) => [String(a.userId), a.storeName]));
+
+  return docs.map((doc) => {
+    const sellerKey = String(doc.sellerId);
+    const user = userMap.get(sellerKey);
+    const creator = user
+      ? {
+          id: sellerKey,
+          name: user.name ?? '',
+          image: user.image ?? null,
+          storeName: storeMap.get(sellerKey) ?? null,
+        }
+      : {
+          id: sellerKey,
+          name: doc.sellerName ?? '',
+          image: null,
+          storeName: storeMap.get(sellerKey) ?? null,
+        };
+
+    return formatPublicProduct({ ...doc, creator });
+  });
+}
+
+async function findMatchingSellerIds(searchRegex, db) {
+  const [matchingUsers, matchingApps] = await Promise.all([
+    db
+      .collection('user')
+      .find({ role: 'seller', status: 'active', name: searchRegex })
+      .toArray(),
+    db
+      .collection('seller_applications')
+      .find({ status: 'approved', storeName: searchRegex })
+      .toArray(),
+  ]);
+
+  const ids = [];
+  const seen = new Set();
+  for (const user of matchingUsers) {
+    const key = String(user._id);
+    if (!seen.has(key)) {
+      seen.add(key);
+      ids.push(user._id);
+    }
+  }
+  for (const app of matchingApps) {
+    const key = String(app.userId);
+    if (!seen.has(key)) {
+      seen.add(key);
+      ids.push(app.userId);
+    }
+  }
+  return ids;
+}
+
+/**
+ * List approved products with combined search, filters, sorting, and pagination.
+ * @param {ReturnType<import('./product.validation.js').validatePublicProductQuery>} query
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function listPublicProducts(query, database = null) {
+  const db = database || (await connectDB());
+  const products = db.collection(COLLECTION);
+
+  const andConditions = [{ status: 'approved' }];
+
+  if (query.category) {
+    if (ObjectId.isValid(query.category)) {
+      andConditions.push({ categoryId: new ObjectId(query.category) });
+    } else {
+      andConditions.push({ 'category.slug': query.category.toLowerCase() });
+    }
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    const range = {};
+    if (query.minPrice !== undefined) range.$gte = query.minPrice;
+    if (query.maxPrice !== undefined) range.$lte = query.maxPrice;
+
+    andConditions.push({
+      $or: [
+        { discountPrice: { $ne: null, ...range } },
+        { discountPrice: null, price: range },
+      ],
+    });
+  }
+
+  if (query.rating !== undefined) {
+    andConditions.push({ rating: { $gte: query.rating } });
+  }
+
+  if (query.fileTypes?.length) {
+    andConditions.push({
+      fileType:
+        query.fileTypes.length === 1 ? query.fileTypes[0] : { $in: query.fileTypes },
+    });
+  }
+
+  if (query.search) {
+    const regex = { $regex: escapeRegex(query.search), $options: 'i' };
+    const sellerIds = await findMatchingSellerIds(regex, db);
+    const searchOr = [
+      { name: regex },
+      { shortDescription: regex },
+      { fullDescription: regex },
+      { tags: regex },
+      { fileType: regex },
+    ];
+    if (sellerIds.length > 0) {
+      searchOr.push({ sellerId: { $in: sellerIds } });
+    }
+    andConditions.push({ $or: searchOr });
+  }
+
+  const filter = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
+  const skip = (query.page - 1) * query.limit;
+
+  let docsPromise;
+  if (query.sort === 'price_asc' || query.sort === 'price_desc') {
+    const dir = query.sort === 'price_asc' ? 1 : -1;
+    docsPromise = products
+      .aggregate([
+        { $match: filter },
+        { $addFields: { effectivePrice: { $ifNull: ['$discountPrice', '$price'] } } },
+        { $sort: { effectivePrice: dir, createdAt: -1 } },
+        { $skip: skip },
+        { $limit: query.limit },
+      ])
+      .toArray();
+  } else {
+    const sortSpec =
+      query.sort === 'best_selling'
+        ? { salesCount: -1, rating: -1, createdAt: -1 }
+        : { createdAt: -1 };
+    docsPromise = products
+      .find(filter)
+      .sort(sortSpec)
+      .skip(skip)
+      .limit(query.limit)
+      .toArray();
+  }
+
+  const [docs, total] = await Promise.all([
+    docsPromise,
+    products.countDocuments(filter),
+  ]);
+
+  const items = await enrichProductsWithCreator(docs, db);
+
+  return {
+    items,
+    meta: {
+      total,
+      page: query.page,
+      totalPages: Math.ceil(total / query.limit),
+      limit: query.limit,
+    },
+  };
+}
+
+/**
+ * Get public details for a single approved product.
+ * @param {ObjectId} productId
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function getPublicProductById(productId, database = null) {
+  const db = database || (await connectDB());
+  const product = await db
+    .collection(COLLECTION)
+    .findOne({ _id: productId, status: 'approved' });
+
+  if (!product) {
+    throw new AppError(404, 'Product not found');
+  }
+
+  const [enriched] = await enrichProductsWithCreator([product], db);
+  return enriched;
+}
+
+async function listApprovedSection(sortSpec, limit, database = null) {
+  const db = database || (await connectDB());
+  const docs = await db
+    .collection(COLLECTION)
+    .find({ status: 'approved' })
+    .sort(sortSpec)
+    .limit(limit)
+    .toArray();
+
+  return enrichProductsWithCreator(docs, db);
+}
+
+/**
+ * Get featured approved products (hard-capped at 6).
+ * @param {number} [limit=6]
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function getFeaturedProducts(limit = 6, database = null) {
+  return listApprovedSection(
+    { isFeatured: -1, rating: -1, salesCount: -1, createdAt: -1 },
+    Math.min(limit, 6),
+    database
+  );
+}
+
+/**
+ * Get trending approved products ordered by sales and engagement.
+ * @param {number} [limit=6]
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function getTrendingProducts(limit = 6, database = null) {
+  return listApprovedSection(
+    { salesCount: -1, rating: -1, reviewCount: -1, createdAt: -1 },
+    limit,
+    database
+  );
+}
+
+/**
+ * Get most recently created approved products.
+ * @param {number} [limit=8]
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function getRecentProducts(limit = 8, database = null) {
+  return listApprovedSection({ createdAt: -1 }, limit, database);
 }
 
 /**

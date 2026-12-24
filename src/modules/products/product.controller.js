@@ -3,13 +3,20 @@ import { sendResponse } from '../../utils/sendResponse.js';
 import {
   archiveSellerProduct,
   createSellerProduct,
+  getFeaturedProducts,
+  getPublicProductById,
+  getRecentProducts,
   getSellerProductById,
+  getTrendingProducts,
+  listPublicProducts,
   listSellerProducts,
   updateSellerProduct,
 } from './product.service.js';
 import {
   validateCreateProductInput,
   validateProductId,
+  validatePublicProductQuery,
+  validateSectionLimit,
   validateSellerProductQuery,
   validateUpdateProductInput,
   validateUploadSignatureRequest,
@@ -110,6 +117,85 @@ export async function archiveOwnProduct(req, res) {
     statusCode: 200,
     success: true,
     message: 'Product archived successfully',
+    data: product,
+  });
+}
+
+/**
+ * GET /api/products - Public approved product catalog with search, filters, sort, and pagination.
+ */
+export async function browsePublicProducts(req, res) {
+  const query = validatePublicProductQuery(req.query);
+  const { items, meta } = await listPublicProducts(query);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Products fetched successfully',
+    data: items,
+    meta,
+  });
+}
+
+/**
+ * GET /api/products/featured - Featured approved products (max 6).
+ */
+export async function listFeaturedProducts(req, res) {
+  const limit = validateSectionLimit(req.query, 6, 6);
+  const items = await getFeaturedProducts(limit);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Featured products fetched successfully',
+    data: items,
+    meta: { total: items.length, limit },
+  });
+}
+
+/**
+ * GET /api/products/trending - Trending approved products.
+ */
+export async function listTrendingProducts(req, res) {
+  const limit = validateSectionLimit(req.query, 6, 24);
+  const items = await getTrendingProducts(limit);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Trending products fetched successfully',
+    data: items,
+    meta: { total: items.length, limit },
+  });
+}
+
+/**
+ * GET /api/products/recent - Recently published approved products.
+ */
+export async function listRecentProducts(req, res) {
+  const limit = validateSectionLimit(req.query, 8, 24);
+  const items = await getRecentProducts(limit);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Recent products fetched successfully',
+    data: items,
+    meta: { total: items.length, limit },
+  });
+}
+
+/**
+ * GET /api/products/:id - Public product details (approved products only).
+ */
+export async function getPublicProductDetails(req, res) {
+  const productId = validateProductId(req.params.id);
+  const product = await getPublicProductById(productId);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Product fetched successfully',
     data: product,
   });
 }
