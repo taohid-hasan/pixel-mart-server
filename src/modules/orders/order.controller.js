@@ -2,12 +2,17 @@ import { env } from '../../config/env.js';
 import { sendResponse } from '../../utils/sendResponse.js';
 import {
   confirmOrderPayment,
+  generatePurchasedProductDownload,
+  getBuyerOrderById,
   initiateCheckout,
+  listBuyerOrders,
   markPendingOrderStatus,
 } from './order.service.js';
 import {
   extractCallbackParams,
+  validateBuyerOrderQuery,
   validateInitCheckoutInput,
+  validateObjectIdParam,
 } from './order.validation.js';
 
 function resolveCallbackBaseUrl(req) {
@@ -131,5 +136,59 @@ export async function handlePaymentIpn(req, res) {
       : 'Payment validated and confirmed',
     data: order,
     meta: { alreadyProcessed },
+  });
+}
+
+/**
+ * GET /api/orders - List orders belonging to the authenticated buyer.
+ */
+export async function listOwnOrders(req, res) {
+  const query = validateBuyerOrderQuery(req.query);
+  const { items, meta } = await listBuyerOrders(req.user.id, query);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Orders fetched successfully',
+    data: items,
+    meta,
+  });
+}
+
+/**
+ * GET /api/orders/:id - View a single order belonging to the authenticated buyer.
+ */
+export async function getOwnOrder(req, res) {
+  const orderId = validateObjectIdParam(req.params.id, 'order ID');
+  const order = await getBuyerOrderById(orderId, req.user.id);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Order fetched successfully',
+    data: order,
+  });
+}
+
+/**
+ * GET /api/orders/download/:productId or /api/orders/:orderId/download/:productId
+ * Verify paid ownership, record last download time, and return a short-lived signed URL.
+ */
+export async function downloadPurchasedProduct(req, res) {
+  const productId = validateObjectIdParam(req.params.productId, 'product ID');
+  const orderId = req.params.orderId
+    ? validateObjectIdParam(req.params.orderId, 'order ID')
+    : undefined;
+
+  const download = await generatePurchasedProductDownload(req.user.id, {
+    productId,
+    orderId,
+  });
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Download URL generated',
+    data: download,
   });
 }

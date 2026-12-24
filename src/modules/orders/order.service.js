@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { connectDB } from '../../config/db.js';
+import { generatePrivateDownloadUrl } from '../../config/cloudinary.js';
 import { env } from '../../config/env.js';
 import { initSslcPayment, validateSslcTransaction } from '../../config/sslcommerz.js';
 import { AppError } from '../../utils/AppError.js';
@@ -45,6 +46,8 @@ export function formatOrder(doc) {
       commissionRate: item.commissionRate,
       platformCommission: item.platformCommission,
       sellerEarning: item.sellerEarning,
+      lastDownloadedAt: item.lastDownloadedAt ?? null,
+      downloadCount: item.downloadCount ?? 0,
     })),
     paidAt: doc.paidAt ?? null,
     createdAt: doc.createdAt ?? null,
@@ -391,4 +394,151 @@ export async function markPendingOrderStatus(
   );
 
   return updated ? formatOrder(updated) : null;
+}
+
+const PAID_ORDER_STATUSES = ['paid', 'completed'];
+
+/**
+ * List orders belonging to the authenticated buyer with pagination.
+ * @param {string} buyerId
+ * @param {{ status?: string, page: number, limit: number }} query
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function listBuyerOrders(buyerId, query, database = null) {
+  const db = database || (await connectDB());
+  const orders = db.collection(ORDERS_COLLECTION);
+
+  const filter = { buyerId: toObjectIdOrValue(buyerId) };
+  if (query.status) {
+    filter.status = query.status;
+  }
+
+  const skip = (query.page - 1) * query.limit;
+  const [docs, total] = await Promise.all([
+    orders
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+    orders.countDocuments(filter),
+  ]);
+
+  return {
+    items: docs.map(formatOrder),
+    meta: {
+      total,
+      page: query.page,
+      totalPages: Math.ceil(total / query.limit),
+      limit: query.limit,
+    },
+  };
+}
+
+/**
+ * Fetch a single order owned by the authenticated buyer.
+ * @param {ObjectId} orderId
+ * @param {string} buyerId
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function getBuyerOrderById(orderId, buyerId, database = null) {
+  const db = database || (await connectDB());
+  const order = await db.collection(ORDERS_COLLECTION).findOne({ _id: orderId });
+
+  if (!order) {
+    throw new AppError(404, 'Order not found');
+  }
+
+  if (String(order.buyerId) !== String(toObjectIdOrValue(buyerId))) {
+    throw new AppError(403, 'Forbidden: you do not own this order');
+  }
+
+  return formatOrder(order);
+}
+
+/**
+ * Verify paid ownership of a purchased product, record download timestamp, and return a short-lived signed URL.
+ * @param {string} buyerId
+ * @param {{ productId: ObjectId, orderId?: ObjectId }} params
+ * @param {{ database?: import('mongodb').Db | null, signDownloadUrl?: typeof generatePrivateDownloadUrl, expiresInSeconds?: number }} [deps]
+ */
+export async function generatePurchasedProductDownload(
+  buyerId,
+  { productId, orderId },
+  {
+    database = null,
+    signDownloadUrl = generatePrivateDownloadUrl,
+    expiresInSeconds = 300,
+  } = {}
+) {
+  const db = database || (await connectDB());
+  const orders = db.collection(ORDERS_COLLECTION);
+  const buyerObjectId = toObjectIdOrValue(buyerId);
+
+  let order;
+  if (orderId) {
+    order = await orders.findOne({ _id: orderId });
+    if (!order) {
+      throw new AppError(404, 'Order not found');
+    }
+    if (String(order.buyerId) !== String(buyerObjectId)) {
+      throw new AppError(403, 'Forbidden: you do not own this order');
+    }
+    if (!PAID_ORDER_STATUSES.includes(order.status)) {
+      throw new AppError(403, 'Forbidden: order payment is not completed');
+    }
+    const hasItem = (order.items || []).some(
+      (item) => String(item.productId) === String(productId)
+    );
+    if (!hasItem) {
+      throw new AppError(404, 'Product not found in this order');
+    }
+  } else {
+    order = await orders.findOne({
+      buyerId: buyerObjectId,
+      status: { $in: PAID_ORDER_STATUSES },
+      'items.productId': productId,
+    });
+    if (!order) {
+      throw new AppError(403, 'Forbidden: you have not purchased this product');
+    }
+  }
+
+  const product = await db
+    .collection(PRODUCTS_COLLECTION)
+    .findOne({ _id: productId });
+
+  if (!product || !product.productFileKey) {
+    throw new AppError(404, 'Product file not found');
+  }
+
+  const downloadUrl = signDownloadUrl(product.productFileKey, {
+    expiresInSeconds,
+    attachment: true,
+  });
+
+  const now = new Date();
+  await orders.updateOne(
+    { _id: order._id, 'items.productId': productId },
+    {
+      $set: {
+        'items.$.lastDownloadedAt': now,
+        updatedAt: now,
+      },
+      $inc: {
+        'items.$.downloadCount': 1,
+      },
+    }
+  );
+
+  return {
+    orderId: String(order._id),
+    productId: String(product._id),
+    name: product.name,
+    fileType: product.fileType,
+    fileSize: product.fileSize,
+    downloadUrl,
+    expiresInSeconds,
+    lastDownloadedAt: now,
+  };
 }

@@ -1,4 +1,43 @@
+import { ObjectId } from 'mongodb';
 import { AppError } from '../../utils/AppError.js';
+
+const VALID_ORDER_STATUSES = new Set([
+  'pending',
+  'paid',
+  'completed',
+  'failed',
+  'cancelled',
+]);
+
+/**
+ * Validate MongoDB ObjectId route parameter.
+ * @param {string} id
+ * @param {string} [label='ID']
+ */
+export function validateObjectIdParam(id, label = 'ID') {
+  if (!id || !ObjectId.isValid(id)) {
+    throw new AppError(400, `Invalid ${label}`);
+  }
+  return new ObjectId(id);
+}
+
+/**
+ * Validate buyer order listing query parameters.
+ * @param {Record<string, unknown>} query
+ */
+export function validateBuyerOrderQuery(query = {}) {
+  const status = typeof query.status === 'string' ? query.status.trim() : undefined;
+  if (status && !VALID_ORDER_STATUSES.has(status)) {
+    throw new AppError(400, 'Invalid order status filter');
+  }
+
+  const rawPage = Number(query.page ?? 1);
+  const rawLimit = Number(query.limit ?? 20);
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 20;
+
+  return { status, page, limit };
+}
 
 /**
  * Validate optional checkout initialization payload.
