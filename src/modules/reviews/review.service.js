@@ -10,6 +10,7 @@ const MODERATION_COLLECTION = 'review_moderations';
 const PAID_ORDER_STATUSES = ['paid', 'completed'];
 
 const toObjectIdOrValue = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : id);
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function formatReview(review, product, reviewer) {
   const reviewerId = review.buyerId ?? review.userId;
@@ -350,6 +351,51 @@ export async function adminDeleteReview(
     reason,
     moderatedAt: now,
     ...ratingStats,
+  };
+}
+
+/**
+ * Admin paginated list of reviews across all products with optional rating, product, and search filters.
+ * @param {{ productId?: ObjectId, rating?: number, search: string, page: number, limit: number }} query
+ * @param {import('mongodb').Db | null} [database]
+ */
+export async function listAdminReviews(query, database = null) {
+  const db = database || (await connectDB());
+  const reviewsCol = db.collection(COLLECTION);
+
+  const filter = {};
+  if (query.productId) {
+    filter.productId = query.productId;
+  }
+  if (query.rating !== undefined) {
+    filter.rating = query.rating;
+  }
+  if (query.search) {
+    const regex = { $regex: escapeRegex(query.search), $options: 'i' };
+    filter.comment = regex;
+  }
+
+  const skip = (query.page - 1) * query.limit;
+  const [docs, total] = await Promise.all([
+    reviewsCol
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+    reviewsCol.countDocuments(filter),
+  ]);
+
+  const items = await hydrateReviews(docs, db);
+
+  return {
+    items,
+    meta: {
+      total,
+      page: query.page,
+      totalPages: Math.ceil(total / query.limit),
+      limit: query.limit,
+    },
   };
 }
 

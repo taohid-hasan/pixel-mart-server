@@ -6,10 +6,12 @@ import {
   deleteBuyerReview,
   getLatestReviews,
   getProductReviews,
+  listAdminReviews,
   listSellerReviews,
   updateBuyerReview,
 } from './review.service.js';
 import {
+  validateAdminReviewQuery,
   validateCreateReviewInput,
   validateModerationReasonInput,
   validateProductReviewQuery,
@@ -108,6 +110,22 @@ export async function getSellerReviews(req, res) {
     statusCode: 200,
     success: true,
     message: 'Seller reviews fetched successfully',
+    data: items,
+    meta,
+  });
+}
+
+/**
+ * GET /api/admin/reviews - Admin lists all reviews with pagination and filters.
+ */
+export async function getAdminReviews(req, res) {
+  const query = validateAdminReviewQuery(req.query);
+  const { items, meta } = await listAdminReviews(query);
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Reviews fetched successfully',
     data: items,
     meta,
   });

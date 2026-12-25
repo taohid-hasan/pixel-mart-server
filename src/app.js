@@ -10,6 +10,7 @@ import {
   fetchBuyerAnalytics,
   fetchSellerAnalytics,
 } from './modules/analytics/analytics.controller.js';
+import adminRoutes from './modules/admin/admin.route.js';
 import analyticsRoutes from './modules/analytics/analytics.route.js';
 import categoryRoutes from './modules/categories/category.route.js';
 import cartRoutes from './modules/cart/cart.route.js';
@@ -70,6 +71,7 @@ app.use('/api/seller/products', sellerProductRoutes);
 app.use('/api/seller/reviews', sellerReviewRoutes);
 app.get('/api/admin/analytics', verifyToken, verifyAdmin, fetchAdminAnalytics);
 app.use('/api/admin/reviews', adminReviewRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/seller-applications', sellerApplicationRoutes);
 
 app.use(notFoundHandler);

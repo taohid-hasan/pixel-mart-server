@@ -111,6 +111,30 @@ export function validateProductReviewQuery(query = {}) {
 }
 
 /**
+ * Validate admin review list query filters.
+ * @param {Record<string, unknown>} query
+ */
+export function validateAdminReviewQuery(query = {}) {
+  const productId =
+    typeof query.productId === 'string' && query.productId.trim()
+      ? validateReviewObjectId(query.productId, 'product ID')
+      : undefined;
+
+  let rating;
+  if (query.rating !== undefined && query.rating !== '') {
+    rating = validateRatingValue(query.rating);
+  }
+
+  const search = typeof query.search === 'string' ? query.search.trim() : '';
+  const rawPage = Number(query.page ?? 1);
+  const rawLimit = Number(query.limit ?? 20);
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 20;
+
+  return { productId, rating, search, page, limit };
+}
+
+/**
  * Validate admin review moderation deletion payload (requires moderation reason).
  * @param {unknown} payload
  */
