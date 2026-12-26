@@ -35,4 +35,11 @@ export const env = {
   sslcStorePassword: process.env.SSLC_STORE_PASSWORD?.trim() || '',
   sslcIsLive: process.env.SSLC_IS_LIVE === 'true',
   sslcCurrency: process.env.SSLC_CURRENCY?.trim().toUpperCase() || 'BDT',
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
+  geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 8000,
+  recommendationRateLimitMax:
+    Number(process.env.RECOMMENDATION_RATE_LIMIT_MAX) || 10,
+  recommendationRateLimitWindowMs:
+    Number(process.env.RECOMMENDATION_RATE_LIMIT_WINDOW_MS) || 60_000,
 };
