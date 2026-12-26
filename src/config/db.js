@@ -3,25 +3,29 @@ import { env } from './env.js';
 import { ensureIndexes } from './indexes.js';
 import { AppError } from '../utils/AppError.js';
 
-let client = null;
-let db = null;
-let connectionPromise = null;
-let indexesEnsured = false;
+const globalCache =
+  globalThis.__pixelMartMongo ||
+  (globalThis.__pixelMartMongo = {
+    client: null,
+    db: null,
+    connectionPromise: null,
+    indexesEnsured: false,
+  });
 
 /**
  * Connect to MongoDB and reuse the cached client/database across serverless invocations.
  * @returns {Promise<import('mongodb').Db>}
  */
 export async function connectDB() {
-  if (db) {
-    return db;
+  if (globalCache.db) {
+    return globalCache.db;
   }
 
   if (!env.mongoUri) {
     throw new AppError(500, 'MONGO_URI environment variable is not configured');
   }
 
-  if (!connectionPromise) {
+  if (!globalCache.connectionPromise) {
     const mongoClient = new MongoClient(env.mongoUri, {
       serverApi: {
         version: ServerApiVersion.v1,
@@ -30,31 +34,33 @@ export async function connectDB() {
       },
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+      socketTimeoutMS: 15000,
     });
 
-    connectionPromise = mongoClient
+    globalCache.connectionPromise = mongoClient
       .connect()
       .then(async (connectedClient) => {
-        client = connectedClient;
-        db = connectedClient.db(env.dbName);
-        if (!indexesEnsured) {
-          indexesEnsured = true;
-          await ensureIndexes(db).catch((err) => {
-            indexesEnsured = false;
+        globalCache.client = connectedClient;
+        globalCache.db = connectedClient.db(env.dbName);
+        if (!globalCache.indexesEnsured) {
+          globalCache.indexesEnsured = true;
+          await ensureIndexes(globalCache.db).catch((err) => {
+            globalCache.indexesEnsured = false;
             console.warn('Failed to ensure MongoDB indexes:', err.message);
           });
         }
-        return db;
+        return globalCache.db;
       })
       .catch((error) => {
-        connectionPromise = null;
-        client = null;
-        db = null;
+        globalCache.connectionPromise = null;
+        globalCache.client = null;
+        globalCache.db = null;
         throw error;
       });
   }
 
-  return connectionPromise;
+  return globalCache.connectionPromise;
 }
 
 /**
@@ -62,10 +68,10 @@ export async function connectDB() {
  * @returns {import('mongodb').Db}
  */
 export function getDB() {
-  if (!db) {
+  if (!globalCache.db) {
     throw new AppError(500, 'Database connection has not been initialized');
   }
-  return db;
+  return globalCache.db;
 }
 
 /**
@@ -73,7 +79,7 @@ export function getDB() {
  * @returns {MongoClient | null}
  */
 export function getClient() {
-  return client;
+  return globalCache.client;
 }
 
 /**
@@ -91,11 +97,11 @@ export async function pingDB() {
  * @returns {Promise<void>}
  */
 export async function closeDB() {
-  if (client) {
-    await client.close();
+  if (globalCache.client) {
+    await globalCache.client.close();
   }
-  client = null;
-  db = null;
-  connectionPromise = null;
-  indexesEnsured = false;
+  globalCache.client = null;
+  globalCache.db = null;
+  globalCache.connectionPromise = null;
+  globalCache.indexesEnsured = false;
 }

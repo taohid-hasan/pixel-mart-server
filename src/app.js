@@ -56,6 +56,8 @@ app.get('/', (_req, res) => {
   });
 });
 
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
+
 app.use('/api/health', healthRoutes);
 app.use('/health', healthRoutes);
 app.use('/api/categories', categoryRoutes);

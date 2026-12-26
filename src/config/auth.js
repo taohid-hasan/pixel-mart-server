@@ -20,6 +20,7 @@ const BLOCKED_CHECK_PATHS = new Set([
 ]);
 
 let authInstance = null;
+let authPromise = null;
 
 /**
  * Enforce server-side password policy: min 6 chars with uppercase and lowercase.
@@ -47,11 +48,15 @@ export function validatePasswordStrength(password) {
  * @param {object} [adapterOptions]
  */
 export function createAuth(db, client = null, adapterOptions = {}) {
+  const trustedOrigins = env.serverUrl
+    ? [...new Set([...env.allowedOrigins, env.serverUrl])]
+    : env.allowedOrigins;
+
   return betterAuth({
     baseURL: env.clientUrl,
     basePath: '/api/auth',
     secret: env.betterAuthSecret,
-    trustedOrigins: env.allowedOrigins,
+    trustedOrigins,
     database: mongodbAdapter(db, {
       ...(client ? { client } : {}),
       ...adapterOptions,
@@ -159,8 +164,18 @@ export async function getAuth() {
     return authInstance;
   }
 
-  const db = await connectDB();
-  const client = getClient();
-  authInstance = createAuth(db, client);
-  return authInstance;
+  if (!authPromise) {
+    authPromise = connectDB()
+      .then((db) => {
+        const client = getClient();
+        authInstance = createAuth(db, client);
+        return authInstance;
+      })
+      .catch((error) => {
+        authPromise = null;
+        throw error;
+      });
+  }
+
+  return authPromise;
 }

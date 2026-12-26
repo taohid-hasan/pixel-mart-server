@@ -1,13 +1,15 @@
 import 'dotenv/config';
 
-const parseOrigins = (rawUrl) => {
-  if (!rawUrl) return ['http://localhost:3000'];
-
-  return rawUrl
-    .split(',')
+const parseOrigins = (...rawValues) => {
+  const origins = rawValues
+    .flatMap((raw) => (raw ? String(raw).split(',') : []))
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+
+  return origins.length > 0 ? [...new Set(origins)] : ['http://localhost:3000'];
 };
+
+const allowedOrigins = parseOrigins(process.env.CLIENT_URL, process.env.CORS_ORIGINS);
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -15,8 +17,8 @@ export const env = {
   isProduction: process.env.NODE_ENV === 'production',
   mongoUri: process.env.MONGO_URI?.trim() || '',
   dbName: process.env.DB_NAME?.trim() || undefined,
-  clientUrl: process.env.CLIENT_URL?.trim() || 'http://localhost:3000',
-  allowedOrigins: parseOrigins(process.env.CLIENT_URL),
+  clientUrl: allowedOrigins[0] || 'http://localhost:3000',
+  allowedOrigins,
   betterAuthSecret: process.env.BETTER_AUTH_SECRET?.trim() || undefined,
   googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
@@ -35,6 +37,7 @@ export const env = {
   sslcStorePassword: process.env.SSLC_STORE_PASSWORD?.trim() || '',
   sslcIsLive: process.env.SSLC_IS_LIVE === 'true',
   sslcCurrency: process.env.SSLC_CURRENCY?.trim().toUpperCase() || 'BDT',
+  sslcTimeoutMs: Number(process.env.SSLC_TIMEOUT_MS) || 10000,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
   geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 8000,

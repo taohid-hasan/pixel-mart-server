@@ -11,6 +11,28 @@ function assertSslcConfig(config = env) {
   }
 }
 
+async function fetchWithTimeout(url, options, timeoutMs, fetchImpl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetchImpl(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new AppError(504, 'Payment gateway request timed out');
+    }
+    if (error instanceof AppError) {
+      throw error;
+    }
+    throw new AppError(502, 'Payment gateway request failed');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Initiate an SSLCommerz payment session and return the gateway URL and session key.
  * @param {Record<string, string | number>} payload
@@ -28,11 +50,17 @@ export async function initSslcPayment(payload, { config = env, fetchImpl = fetch
   });
 
   const url = `${getSslcBaseUrl(config.sslcIsLive)}/gwprocess/v4/api.php`;
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: formBody.toString(),
-  });
+  const timeoutMs = Number(config.sslcTimeoutMs) > 0 ? Number(config.sslcTimeoutMs) : 10000;
+  const response = await fetchWithTimeout(
+    url,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: formBody.toString(),
+    },
+    timeoutMs,
+    fetchImpl
+  );
 
   if (!response.ok) {
     throw new AppError(502, `SSLCommerz init failed with status ${response.status}`);
@@ -75,7 +103,13 @@ export async function validateSslcTransaction(
   });
 
   const url = `${getSslcBaseUrl(config.sslcIsLive)}/validator/api/validationserverAPI.php?${params.toString()}`;
-  const response = await fetchImpl(url, { method: 'GET' });
+  const timeoutMs = Number(config.sslcTimeoutMs) > 0 ? Number(config.sslcTimeoutMs) : 10000;
+  const response = await fetchWithTimeout(
+    url,
+    { method: 'GET' },
+    timeoutMs,
+    fetchImpl
+  );
 
   if (!response.ok) {
     throw new AppError(
