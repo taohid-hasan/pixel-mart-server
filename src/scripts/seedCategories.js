@@ -55,8 +55,6 @@ export async function seedCategories(database = null) {
   const db = database || (await connectDB());
   const collection = db.collection('categories');
 
-  await collection.createIndex({ slug: 1 }, { unique: true });
-
   const now = new Date();
   let created = 0;
   let updated = 0;

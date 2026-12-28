@@ -1,7 +1,28 @@
 import { connectDB } from './db.js';
 
+async function ensureUniqueReviewIndex(reviews) {
+  if (typeof reviews.indexes === 'function' && typeof reviews.dropIndex === 'function') {
+    try {
+      const existingIndexes = await reviews.indexes();
+      const conflict = existingIndexes.find(
+        (idx) => idx.name === 'productId_1_buyerId_1' && idx.unique !== true
+      );
+      if (conflict) {
+        await reviews.dropIndex('productId_1_buyerId_1');
+      }
+    } catch (error) {
+      // Ignore NamespaceNotFound (code 26) when the collection has not been created yet.
+      if (error?.code !== 26 && error?.codeName !== 'NamespaceNotFound') {
+        throw error;
+      }
+    }
+  }
+
+  await reviews.createIndex({ productId: 1, buyerId: 1 }, { unique: true });
+}
+
 /**
- * Create idempotent MongoDB indexes for products, categories, seller applications, and reviews.
+ * Create idempotent MongoDB indexes for products, categories, seller applications, reviews, and orders.
  * @param {import('mongodb').Db | null} [database]
  */
 export async function ensureIndexes(database = null) {
@@ -33,7 +54,7 @@ export async function ensureIndexes(database = null) {
 
     reviews.createIndex({ productId: 1, createdAt: -1 }),
     reviews.createIndex({ createdAt: -1 }),
-    reviews.createIndex({ productId: 1, buyerId: 1 }, { unique: true }),
+    ensureUniqueReviewIndex(reviews),
     reviews.createIndex({ sellerId: 1, rating: 1, createdAt: -1 }),
 
     orders.createIndex({ buyerId: 1, createdAt: -1 }),

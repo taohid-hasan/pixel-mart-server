@@ -52,6 +52,8 @@ export function createAuth(db, client = null, adapterOptions = {}) {
     ? [...new Set([...env.allowedOrigins, env.serverUrl])]
     : env.allowedOrigins;
 
+  const hasGoogleCredentials = Boolean(env.googleClientId && env.googleClientSecret);
+
   return betterAuth({
     baseURL: env.clientUrl,
     basePath: '/api/auth',
@@ -65,12 +67,16 @@ export function createAuth(db, client = null, adapterOptions = {}) {
       enabled: true,
       minPasswordLength: 6,
     },
-    socialProviders: {
-      google: {
-        clientId: env.googleClientId,
-        clientSecret: env.googleClientSecret,
-      },
-    },
+    ...(hasGoogleCredentials
+      ? {
+          socialProviders: {
+            google: {
+              clientId: env.googleClientId,
+              clientSecret: env.googleClientSecret,
+            },
+          },
+        }
+      : {}),
     user: {
       additionalFields: {
         role: {
