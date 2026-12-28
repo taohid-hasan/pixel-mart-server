@@ -9,6 +9,7 @@
     "seed": "node src/scripts/seed.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "seed:categories": "node src/scripts/seedCategories.js",
+    "seed:products": "node src/scripts/seedProducts.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

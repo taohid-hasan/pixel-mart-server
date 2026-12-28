@@ -272,7 +272,7 @@ async function upsertActiveCategories(db) {
   return { categoryMap, upserted };
 }
 
-async function ensureDemoSeller(db, client, config) {
+export async function ensureDemoSeller(db, client, config = env) {
   const sellerEmail = config.seedSellerEmail?.trim().toLowerCase();
   const sellerPassword = config.seedSellerPassword;
   const sellerName = config.seedSellerName?.trim() || 'PixelMart Demo Seller';
@@ -349,58 +349,65 @@ async function ensureDemoSeller(db, client, config) {
   };
 }
 
-async function seedApprovedProducts(db, sellerId, categoryMap) {
+export async function upsertApprovedProducts(db, sellerId, categoryMap) {
   const products = db.collection('products');
   const baseTime = Date.now();
   let created = 0;
-  let skipped = 0;
+  let updated = 0;
 
   for (let i = 0; i < DEMO_PRODUCTS.length; i += 1) {
     const item = DEMO_PRODUCTS[i];
     const category = categoryMap.get(item.categorySlug);
     if (!category) {
-      throw new Error(`Missing seeded category for slug: ${item.categorySlug}`);
-    }
-
-    const existing = await products.findOne({ sellerId, name: item.name });
-    if (existing) {
-      skipped += 1;
-      continue;
+      throw new Error(`Missing category for slug: ${item.categorySlug}. Run "npm run seed:categories" first.`);
     }
 
     const timestamp = new Date(baseTime - (DEMO_PRODUCTS.length - i) * 60_000);
-    await products.insertOne({
-      _id: new ObjectId(),
-      sellerId,
-      name: item.name,
-      categoryId: category.id,
-      category,
-      shortDescription: item.shortDescription,
-      fullDescription: item.fullDescription,
-      thumbnail: item.thumbnail,
-      previewImages: item.previewImages,
-      productFileKey: item.productFileKey,
-      price: item.price,
-      discountPrice: item.discountPrice,
-      tags: item.tags,
-      fileType: item.fileType,
-      fileSize: item.fileSize,
-      status: 'approved',
-      isFeatured: item.isFeatured,
-      rejectionReason: null,
-      reviewedBy: null,
-      reviewedAt: timestamp,
-      archivedAt: null,
-      salesCount: 0,
-      rating: 0,
-      reviewCount: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    });
-    created += 1;
+    const result = await products.updateOne(
+      { sellerId, name: item.name },
+      {
+        $set: {
+          categoryId: category.id,
+          category,
+          shortDescription: item.shortDescription,
+          fullDescription: item.fullDescription,
+          thumbnail: item.thumbnail,
+          previewImages: item.previewImages,
+          productFileKey: item.productFileKey,
+          price: item.price,
+          discountPrice: item.discountPrice,
+          tags: item.tags,
+          fileType: item.fileType,
+          fileSize: item.fileSize,
+          status: 'approved',
+          isFeatured: item.isFeatured,
+          rejectionReason: null,
+          reviewedBy: null,
+          reviewedAt: timestamp,
+          archivedAt: null,
+          updatedAt: timestamp,
+        },
+        $setOnInsert: {
+          _id: new ObjectId(),
+          sellerId,
+          name: item.name,
+          salesCount: 0,
+          rating: 0,
+          reviewCount: 0,
+          createdAt: timestamp,
+        },
+      },
+      { upsert: true }
+    );
+
+    if (result.upsertedCount > 0) {
+      created += 1;
+    } else {
+      updated += 1;
+    }
   }
 
-  return { total: DEMO_PRODUCTS.length, created, skipped };
+  return { total: DEMO_PRODUCTS.length, created, updated };
 }
 
 /**
@@ -413,7 +420,7 @@ export async function seedAll({ database = null, client = null, config = env } =
 
   const { categoryMap, upserted } = await upsertActiveCategories(db);
   const seller = await ensureDemoSeller(db, activeClient, config);
-  const products = await seedApprovedProducts(db, seller.id, categoryMap);
+  const products = await upsertApprovedProducts(db, seller.id, categoryMap);
 
   return {
     categoriesUpserted: upserted,
@@ -434,7 +441,7 @@ if (isDirectExecution) {
   try {
     const result = await seedAll();
     console.log(
-      `Seed complete: ${result.categoriesUpserted} categories upserted, seller ${result.seller.action} (${result.seller.email}), products ${result.products.created} created / ${result.products.skipped} existing`
+      `Seed complete: ${result.categoriesUpserted} categories upserted, seller ${result.seller.action} (${result.seller.email}), products ${result.products.created} created / ${result.products.updated} upserted`
     );
   } catch (error) {
     console.error('Seed failed:', error.message);
