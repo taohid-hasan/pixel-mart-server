@@ -67,16 +67,13 @@ export function createAuth(db, client = null, adapterOptions = {}) {
       enabled: true,
       minPasswordLength: 6,
     },
-    ...(hasGoogleCredentials
-      ? {
-          socialProviders: {
-            google: {
-              clientId: env.googleClientId,
-              clientSecret: env.googleClientSecret,
-            },
-          },
-        }
-      : {}),
+    socialProviders: {
+      google: {
+        clientId: env.googleClientId,
+        clientSecret: env.googleClientSecret,
+        enabled: hasGoogleCredentials,
+      },
+    },
     user: {
       additionalFields: {
         role: {
