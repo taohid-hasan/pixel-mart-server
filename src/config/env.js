@@ -29,6 +29,7 @@ export const env = {
   seedSellerName: process.env.SEED_SELLER_NAME?.trim() || 'PixelMart Demo Seller',
   seedSellerEmail: process.env.SEED_SELLER_EMAIL?.trim().toLowerCase() || '',
   seedSellerPassword: process.env.SEED_SELLER_PASSWORD || '',
+  demoPassword: process.env.DEMO_PASSWORD || 'Demo1234',
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || '',
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY?.trim() || '',
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET?.trim() || '',
