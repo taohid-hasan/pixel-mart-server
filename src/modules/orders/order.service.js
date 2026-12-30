@@ -15,10 +15,20 @@ const COMMISSION_RATE = 0.1;
 const toObjectIdOrValue = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : id);
 const roundCurrency = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
 
+const SEEDED_FILE_KEY_PATTERN = /^pixel-mart\/products\/files\/(seed|demo)-/i;
+
+function isSeededOrDemoProduct(product) {
+  return (
+    product?.isDemo === true ||
+    SEEDED_FILE_KEY_PATTERN.test(String(product?.productFileKey || '').trim())
+  );
+}
+
 /**
  * Build a URL/filesystem-safe "<product-slug>.<ext>" download filename
  * from the product slug (or name fallback) and fileType extension.
- * @param {{ slug?: string, name?: string, fileType?: string }} product
+ * Seeded and demo placeholder archives are always .zip; seller uploads keep fileType.
+ * @param {{ slug?: string, name?: string, fileType?: string, productFileKey?: string, isDemo?: boolean }} product
  */
 export function buildProductDownloadFilename(product) {
   const slug =
@@ -28,11 +38,13 @@ export function buildProductDownloadFilename(product) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'pixelmart-product';
 
-  const ext = String(product?.fileType || '')
-    .trim()
-    .toLowerCase()
-    .replace(/^\.+/, '')
-    .replace(/[^a-z0-9]+/g, '');
+  const ext = isSeededOrDemoProduct(product)
+    ? 'zip'
+    : String(product?.fileType || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^\.+/, '')
+        .replace(/[^a-z0-9]+/g, '');
 
   return ext ? `${slug}.${ext}` : slug;
 }
