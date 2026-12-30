@@ -4,8 +4,8 @@ REST API backend for **PixelMart**, a digital products marketplace built with **
 
 ## Live URL
 
-- **Production API:** `<your-vercel-deployment-url>` *(set after deploying this repository to Vercel and configuring environment variables)*
-- **Health Check:** `<your-vercel-deployment-url>/api/health`
+- **Production API:** `https://pixel-mart-server-tau.vercel.app` *(set after deploying this repository to Vercel and configuring environment variables)*
+- **Health Check:** `https://pixel-mart-server-tau.vercel.app/api/health`
 
 ## Purpose
 
