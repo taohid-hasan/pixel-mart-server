@@ -5,17 +5,18 @@ import { closeDB, connectDB, getClient } from '../config/db.js';
 import { env } from '../config/env.js';
 import { DEFAULT_CATEGORIES } from './seedCategories.js';
 
-const DEMO_PRODUCTS = [
+export const DEMO_PRODUCTS = [
   {
     name: 'SaaS Pulse Admin Dashboard',
+    slug: 'saas-pulse-admin-dashboard',
     categorySlug: 'website-templates',
     shortDescription: 'Responsive Next.js SaaS admin template with dark mode and analytics widgets.',
     fullDescription:
       'Production-ready SaaS admin dashboard template featuring modular sections, authentication screens, billing tables, and responsive layouts built for fast product launches.',
-    thumbnail: 'https://placehold.co/800x600/0f172a/f8fafc?text=SaaS+Pulse+Dashboard',
+    thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/0f172a/38bdf8?text=Dashboard+Overview',
-      'https://placehold.co/1200x800/1e293b/f8fafc?text=Analytics+Tables',
+      'https://images.unsplash.com/photo-1686061594225-3e92c0cd51b0?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-saas-pulse-admin-dashboard',
     price: 49,
@@ -27,14 +28,15 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Agency Launchpad Landing Kit',
+    slug: 'agency-launchpad-landing-kit',
     categorySlug: 'website-templates',
     shortDescription: 'High-converting creative studio and digital agency landing page template.',
     fullDescription:
       'Modern agency landing page bundle including hero variations, case-study grids, pricing comparison cards, and clean semantic markup.',
-    thumbnail: 'https://placehold.co/800x600/111827/f9fafb?text=Agency+Launchpad',
+    thumbnail: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/111827/a78bfa?text=Hero+Layouts',
-      'https://placehold.co/1200x800/1f2937/f9fafb?text=Portfolio+Grid',
+      'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-agency-launchpad-landing-kit',
     price: 34,
@@ -46,14 +48,15 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Fintech Mobile & Web UI System',
+    slug: 'fintech-mobile-web-ui-system',
     categorySlug: 'ui-kits',
     shortDescription: '140+ Figma components and auto-layout screens for banking and wallet apps.',
     fullDescription:
       'Comprehensive Figma design system with light and dark color tokens, wallet cards, transfer flows, KYC screens, and chart primitives.',
-    thumbnail: 'https://placehold.co/800x600/022c22/ecfdf5?text=Fintech+UI+System',
+    thumbnail: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/022c22/34d399?text=Wallet+Screens',
-      'https://placehold.co/1200x800/064e3b/ecfdf5?text=Design+Tokens',
+      'https://images.unsplash.com/photo-1556740714-a8395b3bf30f?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-fintech-mobile-web-ui-system',
     price: 59,
@@ -65,14 +68,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Commerce Flow Component Kit',
+    slug: 'commerce-flow-component-kit',
     categorySlug: 'ui-kits',
     shortDescription: 'Clean e-commerce storefront, cart drawer, and checkout UI kit.',
     fullDescription:
       'Complete e-commerce UI kit containing product cards, filter sidebars, checkout steppers, and order confirmation flows ready for desktop and mobile.',
-    thumbnail: 'https://placehold.co/800x600/1e1b4b/eef2ff?text=Commerce+Flow+UI',
+    thumbnail: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/1e1b4b/818cf8?text=Catalog+Filters',
-      'https://placehold.co/1200x800/312e81/eef2ff?text=Checkout+Flow',
+      'https://images.unsplash.com/photo-1449247666642-264389f5f5b1?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-commerce-flow-component-kit',
     price: 42,
@@ -84,14 +87,15 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Express MongoDB Marketplace API',
+    slug: 'express-mongodb-marketplace-api',
     categorySlug: 'source-code',
     shortDescription: 'Modular Express 5 ESM REST API starter with auth, RBAC, and validation.',
     fullDescription:
       'Clean Node.js Express 5 ES Modules starter featuring modular controllers, MongoDB native driver helpers, central error handling, and role guards.',
-    thumbnail: 'https://placehold.co/800x600/09090b/fafafa?text=Express+API+Starter',
+    thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/09090b/22d3ee?text=Modular+Architecture',
-      'https://placehold.co/1200x800/18181b/fafafa?text=Auth+Middleware',
+      'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-express-mongodb-marketplace-api',
     price: 65,
@@ -103,13 +107,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'CLI Task Automation Toolkit',
+    slug: 'cli-task-automation-toolkit',
     categorySlug: 'source-code',
     shortDescription: 'Zero-dependency Node.js CLI scripts for builds, backups, and deployments.',
     fullDescription:
       'Collection of well-documented ESM automation utilities covering database seeding, environment checks, log parsing, and release checks.',
-    thumbnail: 'https://placehold.co/800x600/171717/f5f5f5?text=CLI+Automation+Kit',
+    thumbnail: 'https://images.unsplash.com/photo-1532522750741-628fde798c73?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/171717/4ade80?text=CLI+Commands',
+      'https://images.unsplash.com/photo-1516031190212-da133013de50?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-cli-task-automation-toolkit',
     price: 25,
@@ -121,14 +126,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Minimalist Vector Icon Pack 500+',
+    slug: 'minimalist-vector-icon-pack-500',
     categorySlug: 'graphics',
     shortDescription: '500+ pixel-aligned 24px SVG outline and duotone interface icons.',
     fullDescription:
       'Consistent 24px grid SVG icon library organized by category including commerce, analytics, media, files, and security symbols.',
-    thumbnail: 'https://placehold.co/800x600/1f2937/f3f4f6?text=Vector+Icon+Pack',
+    thumbnail: 'https://images.unsplash.com/photo-1626544827763-d516dce335e2?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/1f2937/60a5fa?text=500%2B+Icons',
-      'https://placehold.co/1200x800/374151/f3f4f6?text=Grid+Alignment',
+      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-minimalist-vector-icon-pack',
     price: 19,
@@ -140,13 +145,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Studio Device Mockup Bundle',
+    slug: 'studio-device-mockup-bundle',
     categorySlug: 'graphics',
     shortDescription: 'Layered PSD laptop, tablet, and smartphone showcase mockups.',
     fullDescription:
       'High-resolution smart-object PSD mockups with customizable backgrounds, soft studio lighting, and clean shadows for product previews.',
-    thumbnail: 'https://placehold.co/800x600/27272a/f4f4f5?text=Device+Mockup+Pack',
+    thumbnail: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/27272a/f472b6?text=Laptop+Mockup',
+      'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-studio-device-mockup-bundle',
     price: 28,
@@ -158,14 +164,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Isometric Tech Illustrations Set',
+    slug: 'isometric-tech-illustrations-set',
     categorySlug: 'illustrations',
     shortDescription: '32 editable vector scenes for cloud, AI, payments, and onboarding.',
     fullDescription:
       'Crisp isometric vector illustrations provided as layered SVG and AI files tailored for landing pages, empty states, and feature callouts.',
-    thumbnail: 'https://placehold.co/800x600/311042/faf5ff?text=Isometric+Tech+Art',
+    thumbnail: 'https://images.unsplash.com/photo-1632900112366-ce054a609422?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/311042/c084fc?text=Cloud+And+AI+Scenes',
-      'https://placehold.co/1200x800/4c1d95/faf5ff?text=Onboarding+Vectors',
+      'https://images.unsplash.com/photo-1634942537034-2531766767d1?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-isometric-tech-illustrations',
     price: 39,
@@ -177,13 +183,14 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Editorial Character Spot Scenes',
+    slug: 'editorial-character-spot-scenes',
     categorySlug: 'illustrations',
     shortDescription: '24 warm editorial spot illustrations for blogs and product guides.',
     fullDescription:
       'Expressive character scenes crafted with clean shapes and easy-to-recolor swatches for SaaS empty states and newsletters.',
-    thumbnail: 'https://placehold.co/800x600/431407/fff7ed?text=Editorial+Spot+Art',
+    thumbnail: 'https://images.unsplash.com/photo-1741184353734-8450783563d9?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/431407/fb923c?text=Character+Scenes',
+      'https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-editorial-character-spot-scenes',
     price: 32,
@@ -195,14 +202,15 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Practical System Design Handbook',
+    slug: 'practical-system-design-handbook',
     categorySlug: 'e-books',
     shortDescription: '180-page illustrated PDF guide to caching, queues, indexing, and scaling.',
     fullDescription:
       'Deep dive into real-world backend architecture patterns, MongoDB indexing strategies, idempotent payments, and observability checklists.',
-    thumbnail: 'https://placehold.co/800x600/0c4a6e/f0f9ff?text=System+Design+Ebook',
+    thumbnail: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/0c4a6e/38bdf8?text=Architecture+Diagrams',
-      'https://placehold.co/1200x800/075985/f0f9ff?text=Table+Of+Contents',
+      'https://images.unsplash.com/photo-1495640388908-05fa85288e61?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-practical-system-design-handbook',
     price: 24,
@@ -214,14 +222,15 @@ const DEMO_PRODUCTS = [
   },
   {
     name: 'Series A Startup Pitch Deck',
+    slug: 'series-a-startup-pitch-deck',
     categorySlug: 'presentations',
     shortDescription: '40+ investor-ready slide layouts with charts, metrics, and roadmap grids.',
     fullDescription:
       'Structured PowerPoint pitch deck template covering problem, solution, traction metrics, unit economics, market sizing, and team slides.',
-    thumbnail: 'https://placehold.co/800x600/14532d/f0fdf4?text=Startup+Pitch+Deck',
+    thumbnail: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&h=600&fit=crop',
     previewImages: [
-      'https://placehold.co/1200x800/14532d/4ade80?text=Traction+Slides',
-      'https://placehold.co/1200x800/166534/f0fdf4?text=Roadmap+Layouts',
+      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=600&fit=crop',
+      'https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=600&fit=crop',
     ],
     productFileKey: 'pixel-mart/products/files/seed-series-a-startup-pitch-deck',
     price: 29,
@@ -315,7 +324,7 @@ export async function ensureDemoSeller(db, client, config = env) {
       name: sellerName,
       email: sellerEmail,
       password: sellerPassword,
-      image: 'https://placehold.co/256x256/0f172a/f8fafc?text=PM',
+      image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=256&h=256&fit=crop',
       bio: 'Curated digital templates, UI kits, and developer assets.',
     },
   });
