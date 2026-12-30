@@ -472,7 +472,10 @@ export async function listAdminPayments(query, database = null) {
       transactionId: doc.transactionId,
       status: doc.status,
       paymentMethod: doc.paymentMethod ?? 'sslcommerz',
-      amount: doc.finalAmount,
+      amount: doc.bdtAmount ?? doc.finalAmount,
+      usdAmount: doc.usdAmount ?? doc.finalAmount,
+      exchangeRate: doc.exchangeRate ?? null,
+      bdtAmount: doc.bdtAmount ?? null,
       currency: doc.currency ?? 'BDT',
       buyer: buyer
         ? {
@@ -490,7 +493,7 @@ export async function listAdminPayments(query, database = null) {
             cardBrand: details.cardBrand ?? null,
             cardIssuer: details.cardIssuer ?? null,
             cardIssuerCountry: details.cardIssuerCountry ?? null,
-            paidAmount: details.paidAmount ?? doc.finalAmount,
+            paidAmount: details.paidAmount ?? doc.bdtAmount ?? doc.finalAmount,
             currency: details.currency ?? doc.currency ?? 'BDT',
             validatedAt: details.validatedAt ?? null,
           }

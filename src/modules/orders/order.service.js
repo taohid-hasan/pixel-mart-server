@@ -29,6 +29,9 @@ export function formatOrder(doc) {
     subtotal: doc.subtotal,
     discount: doc.discount,
     finalAmount: doc.finalAmount,
+    usdAmount: doc.usdAmount ?? doc.finalAmount,
+    exchangeRate: doc.exchangeRate ?? null,
+    bdtAmount: doc.bdtAmount ?? null,
     totalCommission: doc.totalCommission,
     totalSellerEarning: doc.totalSellerEarning,
     paymentMethod: doc.paymentMethod,
@@ -64,7 +67,11 @@ export function formatOrder(doc) {
 export async function initiateCheckout(
   user,
   { callbackBaseUrl, phone },
-  { database = null, initPayment = initSslcPayment } = {}
+  {
+    database = null,
+    initPayment = initSslcPayment,
+    exchangeRate = env.usdToBdtRate,
+  } = {}
 ) {
   const db = database || (await connectDB());
   const cart = await getCart(user.id, db);
@@ -129,6 +136,13 @@ export async function initiateCheckout(
     throw new AppError(400, 'Order total must be greater than zero for payment');
   }
 
+  const usdAmount = finalAmount;
+  const activeRate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 125;
+  const bdtAmount = roundCurrency(usdAmount * activeRate);
+  if (bdtAmount <= 0) {
+    throw new AppError(400, 'Converted BDT total must be greater than zero for payment');
+  }
+
   const transactionId = `PM-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const now = new Date();
   const baseCallback = callbackBaseUrl.replace(/\/+$/, '');
@@ -138,10 +152,13 @@ export async function initiateCheckout(
     buyerId: toObjectIdOrValue(user.id),
     transactionId,
     status: 'pending',
-    currency: env.sslcCurrency,
+    currency: 'BDT',
     subtotal: roundCurrency(subtotal),
     discount: roundCurrency(discount),
-    finalAmount,
+    finalAmount: usdAmount,
+    usdAmount,
+    exchangeRate: activeRate,
+    bdtAmount,
     totalCommission: roundCurrency(totalCommission),
     totalSellerEarning: roundCurrency(totalSellerEarning),
     paymentMethod: 'sslcommerz',
@@ -161,8 +178,8 @@ export async function initiateCheckout(
       .slice(0, 250);
 
     const payment = await initPayment({
-      total_amount: finalAmount.toFixed(2),
-      currency: env.sslcCurrency,
+      total_amount: bdtAmount.toFixed(2),
+      currency: 'BDT',
       tran_id: transactionId,
       success_url: `${baseCallback}/api/orders/payment/success/${transactionId}`,
       fail_url: `${baseCallback}/api/orders/payment/fail/${transactionId}`,
@@ -264,18 +281,19 @@ export async function confirmOrderPayment(
     throw new AppError(400, 'Validated transaction ID mismatch');
   }
 
+  const expectedAmount = Number(existing.bdtAmount ?? existing.finalAmount);
   const validatedAmount = Number(validation?.amount);
   if (
     !Number.isFinite(validatedAmount) ||
-    Math.abs(validatedAmount - Number(existing.finalAmount)) >= 0.01
+    Math.abs(validatedAmount - expectedAmount) >= 0.01
   ) {
-    throw new AppError(400, 'Validated payment amount does not match order total');
+    throw new AppError(400, 'Validated payment amount does not match order BDT total');
   }
 
+  const expectedCurrency = String(existing.currency || 'BDT').toUpperCase();
   if (
     validation?.currency &&
-    existing.currency &&
-    String(validation.currency).toUpperCase() !== String(existing.currency).toUpperCase()
+    String(validation.currency).toUpperCase() !== expectedCurrency
   ) {
     throw new AppError(400, 'Validated payment currency mismatch');
   }

@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { connectDB } from '../../config/db.js';
+import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { enrichProductsWithCreator } from '../products/product.service.js';
 
@@ -37,7 +38,7 @@ async function findPurchasedProductIds(buyerId, productIds, db) {
   return purchasedSet;
 }
 
-function calculateCartSummary(items) {
+function calculateCartSummary(items, exchangeRate = env.usdToBdtRate) {
   let subtotal = 0;
   let discount = 0;
   let finalAmount = 0;
@@ -55,11 +56,15 @@ function calculateCartSummary(items) {
     finalAmount += effectivePrice;
   }
 
+  const roundedFinal = roundCurrency(finalAmount);
+
   return {
     itemCount: items.length,
     subtotal: roundCurrency(subtotal),
     discount: roundCurrency(discount),
-    finalAmount: roundCurrency(finalAmount),
+    finalAmount: roundedFinal,
+    exchangeRate,
+    bdtAmount: roundCurrency(roundedFinal * exchangeRate),
   };
 }
 

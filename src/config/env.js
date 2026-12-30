@@ -10,6 +10,7 @@ const parseOrigins = (...rawValues) => {
 };
 
 const allowedOrigins = parseOrigins(process.env.CLIENT_URL, process.env.CORS_ORIGINS);
+const parsedUsdToBdtRate = Number(process.env.USD_TO_BDT_RATE);
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -41,6 +42,10 @@ export const env = {
   sslcIsLive: process.env.SSLC_IS_LIVE === 'true',
   sslcCurrency: process.env.SSLC_CURRENCY?.trim().toUpperCase() || 'BDT',
   sslcTimeoutMs: Number(process.env.SSLC_TIMEOUT_MS) || 10000,
+  usdToBdtRate:
+    Number.isFinite(parsedUsdToBdtRate) && parsedUsdToBdtRate > 0
+      ? parsedUsdToBdtRate
+      : 125,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
   geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 8000,
