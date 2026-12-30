@@ -16,6 +16,28 @@ const toObjectIdOrValue = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : id)
 const roundCurrency = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
 
 /**
+ * Build a URL/filesystem-safe "<product-slug>.<ext>" download filename
+ * from the product slug (or name fallback) and fileType extension.
+ * @param {{ slug?: string, name?: string, fileType?: string }} product
+ */
+export function buildProductDownloadFilename(product) {
+  const slug =
+    String(product?.slug || product?.name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'pixelmart-product';
+
+  const ext = String(product?.fileType || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\.+/, '')
+    .replace(/[^a-z0-9]+/g, '');
+
+  return ext ? `${slug}.${ext}` : slug;
+}
+
+/**
  * Format an order document safely for API responses.
  * @param {Record<string, any>} doc
  */
@@ -530,9 +552,11 @@ export async function generatePurchasedProductDownload(
     throw new AppError(404, 'Product file not found');
   }
 
+  const filename = buildProductDownloadFilename(product);
   const downloadUrl = signDownloadUrl(product.productFileKey, {
     expiresInSeconds,
     attachment: true,
+    filename,
   });
 
   const now = new Date();
@@ -553,6 +577,7 @@ export async function generatePurchasedProductDownload(
     orderId: String(order._id),
     productId: String(product._id),
     name: product.name,
+    filename,
     fileType: product.fileType,
     fileSize: product.fileSize,
     downloadUrl,

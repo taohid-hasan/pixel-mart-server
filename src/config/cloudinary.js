@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import querystring from 'node:querystring';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from './env.js';
 import { AppError } from '../utils/AppError.js';
@@ -65,20 +66,46 @@ export function generateSignedUploadParams({ purpose, sellerId, config = env }) 
 
 /**
  * Generate a short-lived signed private download URL for a stored Cloudinary file key.
+ * When `filename` is provided, sets `target_filename` so Cloudinary returns
+ * `Content-Disposition: attachment; filename="<filename>"`.
  * @param {string} fileKey
- * @param {{ expiresInSeconds?: number, attachment?: boolean, config?: object }} [options]
+ * @param {{ expiresInSeconds?: number, attachment?: boolean, filename?: string, config?: object }} [options]
  */
 export function generatePrivateDownloadUrl(
   fileKey,
-  { expiresInSeconds = 300, attachment = true, config = env } = {}
+  { expiresInSeconds = 300, attachment = true, filename = '', config = env } = {}
 ) {
   assertCloudinaryConfig(config);
 
-  const expiresAt = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  return cloudinary.utils.private_download_url(fileKey, '', {
+  const sanitizedFilename = String(filename || '')
+    .trim()
+    .replace(/^.*[/\\]/, '')
+    .replace(/["\r\n]/g, '');
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const expiresAt = timestamp + expiresInSeconds;
+
+  const downloadOptions = {
+    cloud_name: config.cloudinaryCloudName,
+    api_key: config.cloudinaryApiKey,
+    api_secret: config.cloudinaryApiSecret,
+    secure: true,
     resource_type: 'raw',
     type: 'private',
-    expires_at: expiresAt,
-    attachment,
-  });
+  };
+
+  const signedParams = cloudinary.utils.sign_request(
+    {
+      timestamp,
+      public_id: fileKey,
+      format: '',
+      type: 'private',
+      attachment,
+      expires_at: expiresAt,
+      ...(sanitizedFilename ? { target_filename: sanitizedFilename } : {}),
+    },
+    downloadOptions
+  );
+
+  return `${cloudinary.utils.api_url('download', downloadOptions)}?${querystring.stringify(signedParams)}`;
 }
