@@ -11,6 +11,7 @@
     "seed:categories": "node src/scripts/seedCategories.js",
     "seed:products": "node src/scripts/seedProducts.js",
     "seed:demo": "node src/scripts/seedDemo.js",
+    "seed:files": "node src/scripts/seedProductFiles.js",
     "seed:update-images": "node src/scripts/updateProductImages.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
